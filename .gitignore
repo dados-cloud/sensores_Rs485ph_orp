@@ -1,0 +1,12 @@
+# Credenciais: nunca versionar
+segredos.h
+**/segredos.h
+*.local.ino
+.env
+
+# Arduino / IDE
+build/
+*.bin
+*.elf
+.vscode/
+.DS_Store

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ligações RS-485 da piscina em 3D</title>
+<meta name="claude:search" content="Visualizador 3D interativo das ligações de uma placa KC868-A2 (ESP32) com sensores de piscina em RS-485: transmissor de pH e temperatura, transmissor de ORP numa caixa preta, sensor de ar SHT30 e o plano para um sensor de cloro no ar. Dá para girar e aproximar cada cena, com rótulos em cada borne e uma tabela de ligação fio a fio abaixo. Parecido com um manual de montagem ilustrado.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06131f);--ink:light-dark(#0b1b2a,#eaf2f9);--mut:light-dark(#4a5b6a,#a5b6c6);--em:#0b5f94;--pk:light-dark(#ffe0d2,#4a2010);--pkink:light-dark(#5a1d05,#ffe6da);--st:light-dark(#eaf3f9,#0a1f31);--ln:light-dark(#d3dfe8,#1c3550)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Schibsted Grotesk',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--em);color:#fff}
+header .wrap{padding-block:22px 18px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(28px,4.4vw,46px)}
+header p{margin:0;max-width:52ch;font-size:15px;color:#d6e8f5}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding-block:14px}
+nav button{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+nav button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+</style>
+<header><div class="wrap"><h1>Ligações RS-485 da piscina, em 3D</h1><p>KC868-A2 com os sensores de pH, temperatura, ORP e ar. Gire com o dedo ou o mouse e aproxime com pinça ou roda. É uma ilustração para orientar a montagem: confira sempre a serigrafia da placa.</p></div></header>
+<div class="wrap"><nav id="tabs"><button data-v="geral">Visão geral</button><button data-v="orp">Caixa preta · ORP</button><button data-v="ph">Transmissor · pH</button><button data-v="cloro">Cloro no ar (planejado)</button></nav></div>
+
+<style>
+#stage{background:var(--st);border-block:1px solid var(--ln)}
+#view{position:relative;height:min(64vh,600px);min-height:360px;overflow:hidden;touch-action:none}
+#view canvas,.labels{position:absolute;inset:0}
+.labels{cursor:grab}
+.lb{pointer-events:none;font:600 12.5px/1.25 'Schibsted Grotesk',system-ui,sans-serif;padding:4px 8px;border-radius:6px;background:#fff;color:#111;border:1px solid rgba(0,0,0,.18);white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.lb.pin{background:#111;color:#fff;border-color:#111;font-weight:800;font-size:12px;padding:2px 6px}
+.lb.pin.off{background:#e6e9ec;color:#56606a;border-color:#c9d0d6}
+.lb.wire i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.35)}
+.lb.warn{background:#ffe0d2;color:#5a1d05;border-color:#f6b597}
+.lb.part{font-weight:600}
+#cap{padding-top:16px;padding-bottom:4px}
+#cap h2{font-size:clamp(20px,2.6vw,28px)}
+#cap p{margin:4px 0 0;color:var(--mut);font-size:14px}
+#hint{position:absolute;right:12px;bottom:10px;z-index:2;font-size:13px;color:var(--mut);pointer-events:none}
+</style>
+<section id="stage"><div id="cap" class="wrap"><h2 id="capt"></h2><p id="caps"></p></div><div id="view"><div id="hint">arraste para girar · pinça ou roda para zoom</div></div></section>
+
+<style>
+#info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0;margin-block:24px 40px;border:2px solid var(--ink)}
+#info>div{padding:20px}
+#info>div+div{border-left:2px solid var(--ink)}
+@media(max-width:720px){#info>div+div{border-left:0;border-top:2px solid var(--ink)}}
+#info h3{font-size:20px;font-weight:800;margin:0 0 10px}
+#info ol{margin:0;padding-left:22px}#info li{margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--ln);vertical-align:top}
+th{font-weight:800}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.35)}
+.note{background:var(--pk);color:var(--pkink);padding:12px 14px;margin-top:14px;font-size:15px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+</style>
+<div class="wrap"><section id="info"></section></div>
+
+<script>{
+const D={
+ geral:{t:'Visão geral: dois transmissores no mesmo RS-485',s:'Caixa preta (ORP, endereço 2) e transmissor branco (pH e temperatura, endereço 1) dividem os bornes A+ e B−. Os dois puxam 12 V do DC+/GND. O SHT30 vai no conector I2C branco.',
+  steps:['Desligue a fonte de 12 V antes de mexer nos bornes.','Caixa preta: vermelho no DC+, preto no GND, amarelo no A+, branco no B−.','Transmissor branco: + no DC+, − no GND, A (verde) no A+, B (verde) no B−.','Aperte e puxe de leve cada fio: A+, B−, DC+ e GND têm mais de um fio no mesmo borne.','3V3, TMP1 e TMP2 ficam livres. Ligue a fonte e rode <code>kc868_teste_ph_orp</code>: as três leituras sem falhas.'],
+  head:['Fio','Sai de','Borne do KC868'],
+  rows:[['#d8262e','Vermelho','Caixa preta V+','DC+'],['#1b1b1b','Preto','Caixa preta G','GND'],['#f2c418','Amarelo','Caixa preta T+','A+'],['#eeeeee','Branco','Caixa preta T−','B−'],['#f2b8c2','+','Transmissor branco +','DC+'],['#eeeeee','−','Transmissor branco −','GND'],['#1f9e4a','Verde','Transmissor branco A','A+'],['#34c06a','Verde','Transmissor branco B','B−']],
+  note:'Cada aparelho no RS-485 precisa de um endereço diferente. A caixa preta veio de fábrica no endereço 1, o mesmo do transmissor branco, e os dois brigavam: leituras falhando alternadamente. Ela foi mudada para o endereço 2.'},
+ orp:{t:'Caixa preta aberta: transmissor de ORP',s:'Borne principal V+ · G · T− · T+ · AO, com ponteiras vermelhas. O borne TC e a entrada do eletrodo já vêm ligados. Os botões CAL ficam embaixo do borne.',
+  steps:['Passe o cabo de 4 vias pelo prensa-cabo da frente.','Vermelho no V+, preto no G, branco no T−, amarelo no T+. O AO (4–20 mA) fica livre.','Aperte o prensa-cabo e feche a tampa com a borracha laranja no lugar.','Endereço Modbus: 2 (registrador 0x0200). Leitura: registrador 0 = ORP em mV ×10, com sinal.'],
+  head:['Fio','Borne da caixa','Vai no KC868'],
+  rows:[['#d8262e','Vermelho','V+','DC+ (12 V)'],['#1b1b1b','Preto','G','GND'],['#eeeeee','Branco','T− (RS-485 B)','B−'],['#f2c418','Amarelo','T+ (RS-485 A)','A+'],['','—','AO (4–20 mA)','não usar']],
+  note:'Não aperte CAL1, CAL2 nem CAL3: sem o manual Modbus, eles podem mudar a calibração interna de um jeito que não sabemos desfazer. A calibração é feita no firmware. Para mudar o endereço, o aparelho precisa ser desligado e ligado de novo.'},
+ ph:{t:'Transmissor branco: pH e temperatura da água',s:'Borne verde destacável + · A · − · B. O eletrodo de pH entra no BNC e a sonda de temperatura sai pelo cabo ao lado.',
+  steps:['Com a fonte desligada, desencaixe o borne verde para trabalhar nos fios.','Ligue + no DC+, − no GND, A no A+ e B no B−.','Encaixe o borne de volta até o fim.','Rosqueie o eletrodo de pH no BNC. O bulbo de vidro fica sempre molhado (tampinha com KCl 3 M).','Endereço 1, 9600 8N1: registrador 0 = temperatura ×10, registrador 1 = pH ×10.'],
+  head:['Fio','Borne do transmissor','Vai no KC868'],
+  rows:[['#f2b8c2','+','+','DC+ (12 V)'],['#1f9e4a','Verde','A','A+'],['#eeeeee','−','−','GND'],['#34c06a','Verde','B','B−']],
+  note:'pH 14,0 = eletrodo desconectado. Temperatura 80,0 °C = sonda desconectada. O firmware descarta as duas leituras. O transmissor também responde nos endereços 254 e 255, então na varredura ele pode aparecer "três vezes".'},
+ cloro:{t:'Cloro no ar (ZE03-CL2): ligação planejada',s:'Ainda não montado. O ZE03-CL2 precisa de 5,0 V e fala por UART TTL de 3 V, não por RS-485. Por isso ele não vai no A+/B−.',
+  w:'Falta comprar o step-down 12 → 5 V.',
+  steps:['Compre um step-down 12 → 5 V (LM2596, MP1584 ou mini-360).','Se for ajustável, regule para 5,0 V com multímetro antes de ligar o sensor.','Entrada do step-down no DC+/GND do KC868. Saída de 5 V no VCC/GND do ZE03.','TXD do sensor no TMP1, RXD do sensor no TMP2 (serial por software no firmware).','Encaixe o módulo nos soquetes dourados (sem solda) e deixe aquecer pelo menos 5 min.'],
+  head:['Ligação','De','Para'],
+  rows:[['#d8262e','12 V','DC+ / GND do KC868','entrada do step-down'],['#d8262e','5 V','saída do step-down','VCC / GND do ZE03'],['#7b4fc9','Sinal','TXD do ZE03','TMP1 (RX do ESP32)'],['#2c7be5','Sinal','RXD do ZE03','TMP2 (TX do ESP32)']],
+  note:'Confira a posição de cada pino na vista de baixo do manual Winsen antes de ligar. Não alimente o módulo com 12 V (queima) nem com 3V3 (abaixo do mínimo). No firmware, o S_CLORO ainda está como RS-485 no endereço 4: isso está errado e precisa ser trocado pela leitura UART.'}
+};
+const info=document.getElementById('info'),capt=document.getElementById('capt'),caps=document.getElementById('caps');
+function render(v){const d=D[v];if(!d)return;capt.textContent=d.t;caps.textContent=d.s+(d.w?' '+d.w:'');
+ const tb=d.rows.map(r=>`<tr><td>${r[0]?`<span class="dot" style="background:${r[0]}"></span>`:''}${r[1]}</td><td>${r[2]}</td><td><b>${r[3]}</b></td></tr>`).join('');
+ info.innerHTML=`<div><h3>Passo a passo</h3><ol>${d.steps.map(x=>`<li>${x}</li>`).join('')}</ol></div><div><h3>Ligação fio a fio</h3><table><thead><tr>${d.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${tb}</tbody></table><div class="note">${d.note}</div></div>`;
+ for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-pressed',b.dataset.v===v);}
+window.addEventListener('view',e=>render(e.detail));
+for(const b of document.querySelectorAll('#tabs button'))b.addEventListener('click',()=>{location.hash=b.dataset.v;if(window.__show)window.__show(b.dataset.v)});
+}</script>
+<script>/*APP*/</script>
+</body>
+</html>

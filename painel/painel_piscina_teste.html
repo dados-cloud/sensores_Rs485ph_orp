@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel da piscina — teste KC868</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1626);--ink:light-dark(#0a2238,#e6eff7);--mut:light-dark(#50677b,#94abc0);--line:light-dark(#d9e4ed,#1d3350);--card:light-dark(#f2f7fb,#0f2036);--pool:light-dark(#0b5f94,#0a4b78);--aqua:#2ec4d6;--alert:#ff6a2b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pool);color:#fff;padding:28px 0 34px}
+.top h1{font-size:clamp(32px,5vw,50px)}
+.sub{margin:10px 0 0;color:#cfe6f5;font-size:16px}
+.state{margin-top:14px;font-weight:600;font-size:17px}
+.state b{color:#ffd2bd}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:24px}
+.kpi{background:rgba(255,255,255,.1);border-radius:16px;padding:16px 18px}
+.kpi .n{font-size:15px;color:#cfe6f5}
+.kpi .v{font-family:Outfit,sans-serif;font-weight:600;font-size:44px;line-height:1.05;margin-top:4px}
+.kpi .v small{font-size:18px;font-weight:500;margin-left:4px;color:#cfe6f5}
+.kpi .f{font-size:14px;margin-top:6px;color:#cfe6f5}
+.kpi.out .v{color:#ffb08d}
+.kpi.out .f{color:#ffd2bd;font-weight:600}
+.rng{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:12px}
+.rng i{position:absolute;top:0;bottom:0;background:var(--aqua);border-radius:4px;opacity:.85}
+.rng em{position:absolute;top:-5px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:#fff}
+.kpi.out .rng em{background:var(--alert)}
+.demo{display:none;margin-top:14px;font-size:14px;color:#ffd2bd}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1 id="titulo">Água da piscina — bancada KC868</h1>
+    <p class="sub" id="sub">Cole o token do device e clique em Conectar para puxar os dados do TagoIO.</p>
+    <p class="state" id="estado"></p>
+    <div class="kpis" id="kpis"></div>
+    <p class="demo" id="demoTag">Dados de exemplo gerados na página (não vieram do TagoIO).</p>
+  </div>
+</header>
+
+<style>
+.cfg{border-bottom:1px solid var(--line);padding:18px 0}
+.cfg form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.cfg label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+.cfg input,.cfg select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.cfg .tok{flex:1 1 280px}
+.go{background:var(--pool);color:#fff}
+.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chk{flex-direction:row!important;align-items:center;min-height:44px}
+.msg{margin:10px 0 0;font-size:14px;color:var(--mut)}
+.msg.err{color:var(--alert);font-weight:600}
+</style>
+<section class="cfg">
+  <div class="wrap">
+    <form id="f">
+      <label class="tok">Token do device (TagoIO)
+        <input id="tok" type="password" autocomplete="off" placeholder="cole aqui o Device Token">
+      </label>
+      <label>Região
+        <select id="reg"><option value="us-e1">US East 1</option><option value="eu-w1">EU West 1</option></select>
+      </label>
+      <label>Pontos
+        <select id="qty"><option>30</option><option selected>60</option><option>120</option><option>300</option></select>
+      </label>
+      <label>Atualizar
+        <select id="seg"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">1 min</option><option value="0">manual</option></select>
+      </label>
+      <label class="chk"><input id="lembra" type="checkbox" checked> lembrar neste PC</label>
+      <button class="go" type="submit">Conectar</button>
+      <button class="alt" type="button" id="demo">Ver exemplo</button>
+    </form>
+    <p class="msg" id="msg"></p>
+  </div>
+</section>
+
+<style>
+.charts{padding:28px 0}
+.charts h2{font-size:28px;margin-bottom:6px}
+.charts .hint{color:var(--mut);margin:0 0 18px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.ch{background:var(--card);border-radius:16px;padding:16px 16px 10px}
+.ch h3{margin:0;font:600 17px Outfit,sans-serif}
+.ch p{margin:2px 0 8px;font-size:14px;color:var(--mut)}
+.ch svg{display:block;width:100%;height:190px}
+</style>
+<section class="charts">
+  <div class="wrap">
+    <h2>Histórico</h2>
+    <p class="hint">Faixa azul = faixa ideal da piscina. Ponto laranja = última leitura fora da faixa.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<style>
+.tab{padding:0 0 40px}
+.tab h2{font-size:28px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:500;font-size:14px}
+td.out{color:var(--alert);font-weight:600}
+.foot{color:var(--mut);font-size:14px;margin-top:14px}
+</style>
+<section class="tab">
+  <div class="wrap">
+    <h2>Últimas leituras</h2>
+    <div class="scroll"><table id="t"><thead><tr><th>Hora</th><th>pH</th><th>ORP (mV)</th><th>Água (°C)</th><th>Ar (°C)</th><th>Umid. (%)</th></tr></thead><tbody></tbody></table></div>
+    <p class="foot">Faixas: pH 7,2–7,8 · ORP 650–800 mV (as mesmas do firmware v6). Leitura direta da API do TagoIO com o token do device; o token fica só neste navegador.</p>
+  </div>
+</section>
+
+<script>
+{
+const V = [
+  { k: 'ph',        n: 'pH',             u: '',   d: 2, min: 7.2, max: 7.8, lo: 6,   hi: 9 },
+  { k: 'orp',       n: 'ORP',            u: 'mV', d: 0, min: 650, max: 800, lo: 0,   hi: 1000 },
+  { k: 'temp_agua', n: 'Água',           u: '°C', d: 1, lo: 15, hi: 40 },
+  { k: 'temp_ar',   n: 'Ar',             u: '°C', d: 1, lo: 10, hi: 45 },
+  { k: 'umid_ar',   n: 'Umidade do ar',  u: '%',  d: 0, lo: 0,  hi: 100 }
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x, d) => Number(x).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const fora = (v, x) => v.min != null && (x < v.min || x > v.max);
+let dados = {}, timer = null, demo = false;
+
+// ---------- lembrar token (so neste navegador) ----------
+const LS = 'painelPiscinaKC868';
+try {
+  const s = JSON.parse(localStorage.getItem(LS) || '{}');
+  if (s.tok) $('tok').value = s.tok;
+  if (s.reg) $('reg').value = s.reg;
+  if (s.qty) $('qty').value = s.qty;
+  if (s.seg) $('seg').value = s.seg;
+} catch (e) {}
+function salva() {
+  try {
+    if ($('lembra').checked) localStorage.setItem(LS, JSON.stringify({ tok: $('tok').value.trim(), reg: $('reg').value, qty: $('qty').value, seg: $('seg').value }));
+    else localStorage.removeItem(LS);
+  } catch (e) {}
+}
+
+// ---------- TagoIO ----------
+async function pega(v, tok, base, qty) {
+  const url = `${base}/data?variable=${encodeURIComponent(v)}&qty=${qty}`;
+  let r = await fetch(url, { headers: { 'Device-Token': tok } });
+  if (r.status === 401 || r.status === 403) r = await fetch(url, { headers: { Authorization: tok } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.status === false) throw new Error(j.message || `HTTP ${r.status}`);
+  return (j.result || []).map(p => ({ t: p.time, x: Number(p.value) })).filter(p => isFinite(p.x)).sort((a, b) => new Date(a.t) - new Date(b.t));
+}
+async function atualiza() {
+  const tok = $('tok').value.trim();
+  if (!tok) { aviso('Cole o token do device primeiro.', true); return; }
+  const base = `https://api.${$('reg').value}.tago.io`, qty = $('qty').value;
+  aviso('Buscando dados no TagoIO...');
+  try {
+    const res = await Promise.all(V.map(v => pega(v.k, tok, base, qty)));
+    dados = {}; V.forEach((v, i) => dados[v.k] = res[i]);
+    demo = false; $('demoTag').style.display = 'none';
+    const n = res.reduce((a, r) => a + r.length, 0);
+    aviso(n ? `Atualizado às ${new Date().toLocaleTimeString('pt-BR')} · ${n} pontos recebidos.` : 'Conectou, mas o device ainda não tem dados dessas variáveis.');
+    desenha();
+  } catch (e) {
+    aviso(`Não consegui ler o TagoIO: ${e.message}. Confira o token (é o Device Token, não o hash do MQTT) e a região.`, true);
+  }
+}
+function aviso(t, err) { $('msg').textContent = t; $('msg').className = 'msg' + (err ? ' err' : ''); }
+function agenda() {
+  clearInterval(timer);
+  const s = +$('seg').value;
+  if (s && !demo) timer = setInterval(atualiza, s * 1000);
+}
+
+// ---------- exemplo ----------
+function geraDemo() {
+  const agora = Date.now(), base = { ph: 8.57, orp: 260, temp_agua: 25.3, temp_ar: 25.4, umid_ar: 42 }, amp = { ph: .06, orp: 6, temp_agua: .3, temp_ar: .5, umid_ar: 2 };
+  dados = {};
+  V.forEach(v => {
+    dados[v.k] = Array.from({ length: 60 }, (_, i) => ({ t: new Date(agora - (59 - i) * 60000).toISOString(), x: +(base[v.k] + Math.sin(i / 7) * amp[v.k] + (Math.random() - .5) * amp[v.k] * .4).toFixed(v.d) }));
+  });
+  demo = true; clearInterval(timer);
+  $('demoTag').style.display = 'block';
+  aviso('Mostrando dados de exemplo. Clique em Conectar para ver os dados reais.');
+  desenha();
+}
+
+// ---------- desenho ----------
+function desenha() {
+  const ult = {}; V.forEach(v => { const a = dados[v.k] || []; ult[v.k] = a[a.length - 1]; });
+  const tempos = V.map(v => ult[v.k]?.t).filter(Boolean).sort();
+  $('sub').textContent = tempos.length ? `Última leitura às ${hora(tempos[tempos.length - 1])}${demo ? ' (exemplo)' : ''} · device kc868a2-teste-bancada` : 'Sem dados ainda.';
+
+  const problemas = V.filter(v => ult[v.k] && fora(v, ult[v.k].x)).map(v => `<b>${esc(v.n)} ${ult[v.k].x > v.max ? 'acima' : 'abaixo'} da faixa</b>`);
+  $('estado').innerHTML = !tempos.length ? '' : problemas.length ? problemas.join(' · ') + ' — normal na bancada: eletrodos no KCl e sem calibração.' : 'Tudo dentro da faixa.';
+
+  $('kpis').innerHTML = V.map(v => {
+    const p = ult[v.k];
+    if (!p) return `<div class="kpi"><div class="n">${esc(v.n)}</div><div class="v">–</div><div class="f">sem dado</div></div>`;
+    const o = fora(v, p.x), pos = x => Math.max(0, Math.min(100, (x - v.lo) / (v.hi - v.lo) * 100));
+    const band = v.min != null ? `<i style="left:${pos(v.min)}%;width:${pos(v.max) - pos(v.min)}%"></i>` : '';
+    const faixa = v.min != null ? `ideal ${fmt(v.min, v.d ? 1 : 0)}–${fmt(v.max, v.d ? 1 : 0)}${v.u ? ' ' + v.u : ''}` : `às ${hora(p.t)}`;
+    return `<div class="kpi${o ? ' out' : ''}"><div class="n">${esc(v.n)}</div><div class="v">${fmt(p.x, v.d)}<small>${esc(v.u)}</small></div>
+      <div class="rng">${band}<em style="left:${pos(p.x)}%"></em></div><div class="f">${o ? (p.x > v.max ? 'acima' : 'abaixo') + ' da faixa · ' : ''}${faixa}</div></div>`;
+  }).join('');
+
+  $('grid').innerHTML = V.map(v => `<div class="ch"><h3>${esc(v.n)}${v.u ? ' (' + esc(v.u) + ')' : ''}</h3><p id="r-${v.k}"></p><svg id="g-${v.k}" role="img" aria-label="Gráfico de ${esc(v.n)}"></svg></div>`).join('');
+  V.forEach(grafico);
+
+  // tabela: agrupa por horario de envio
+  const linhas = {};
+  V.forEach(v => (dados[v.k] || []).forEach(p => { (linhas[p.t] ||= {})[v.k] = p.x; }));
+  const ts = Object.keys(linhas).sort().reverse().slice(0, 12);
+  $('t').tBodies[0].innerHTML = ts.map(t => `<tr><td>${hora(t)}</td>${V.map(v => { const x = linhas[t][v.k]; return x == null ? '<td>–</td>' : `<td class="${fora(v, x) ? 'out' : ''}">${fmt(x, v.d)}</td>`; }).join('')}</tr>`).join('') || '<tr><td colspan="6">Sem leituras.</td></tr>';
+}
+
+function grafico(v) {
+  const svg = $('g-' + v.k), a = dados[v.k] || [];
+  const W = svg.clientWidth || 500, H = 190, L = 46, R = 12, T = 10, B = 26;
+  if (!a.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">sem dados</text>`; return; }
+  let lo = Math.min(...a.map(p => p.x)), hi = Math.max(...a.map(p => p.x));
+  if (v.min != null) { lo = Math.min(lo, v.min); hi = Math.max(hi, v.max); }
+  const pad = (hi - lo) * .12 || 1; lo -= pad; hi += pad;
+  const t0 = new Date(a[0].t), t1 = new Date(a[a.length - 1].t), dt = (t1 - t0) || 1;
+  const X = t => L + (new Date(t) - t0) / dt * (W - L - R), Y = x => T + (hi - x) / (hi - lo) * (H - T - B);
+  const ticks = [lo + pad, (lo + hi) / 2, hi - pad];
+  let s = ticks.map(y => `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="currentColor" opacity=".12"/><text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".65">${fmt(y, v.d > 1 ? 1 : v.d)}</text>`).join('');
+  if (v.min != null) s += `<rect x="${L}" width="${W - L - R}" y="${Y(v.max)}" height="${Y(v.min) - Y(v.max)}" fill="#2ec4d6" opacity=".18"/>`;
+  s += `<polyline fill="none" stroke="var(--pool)" stroke-width="2.2" stroke-linejoin="round" points="${a.map(p => `${X(p.t).toFixed(1)},${Y(p.x).toFixed(1)}`).join(' ')}"/>`;
+  const u = a[a.length - 1], o = fora(v, u.x);
+  s += `<circle cx="${X(u.t)}" cy="${Y(u.x)}" r="5" fill="${o ? '#ff6a2b' : 'var(--pool)'}" stroke="var(--card)" stroke-width="2"/>`;
+  s += `<text x="${L}" y="${H - 6}" font-size="12" fill="currentColor" opacity=".65">${hora(a[0].t)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".65">${hora(u.t)}</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  const xs = a.map(p => p.x);
+  $('r-' + v.k).textContent = `${a.length} leituras · mín ${fmt(Math.min(...xs), v.d)} · máx ${fmt(Math.max(...xs), v.d)}${v.u ? ' ' + v.u : ''}`;
+}
+
+$('f').addEventListener('submit', e => { e.preventDefault(); salva(); atualiza().then(agenda); });
+$('demo').addEventListener('click', geraDemo);
+$('seg').addEventListener('change', () => { salva(); agenda(); });
+new ResizeObserver(() => { if (Object.keys(dados).length) V.forEach(grafico); }).observe(document.body);
+
+desenha();
+if ($('tok').value) atualiza().then(agenda); else geraDemo();
+}
+</script>
+</body>
+</html>
